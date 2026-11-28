@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://imvula-os-api-xs76.onrender.com; img-src 'self' data:;">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy — Imvula Labs</title>
@@ -10,7 +9,7 @@
         .legal-content { max-width: 800px; margin: 60px auto; padding: 0 20px; line-height: 1.8; color: #334155; }
         .legal-content h1 { color: #0f172a; margin-bottom: 10px; }
         .legal-content h2 { color: #0f172a; margin-top: 30px; font-size: 20px; }
-        .legal-content p { margin-bottom: 15px; }
+        .legal-content p, .legal-content li { margin-bottom: 15px; }
     </style>
 </head>
 <body>
@@ -23,29 +22,33 @@
 <main class="legal-content">
     <h1>Privacy Policy</h1>
     <p>Last updated: November 2026</p>
-    <p>Imvula Labs ("we", "us", or "our") operates the Imvula OS platform. This page informs you of our policies regarding the collection, use, and disclosure of personal data when you use our Service and the choices you have associated with that data. We comply with the Protection of Personal Information Act (POPIA) of South Africa.</p>
+    <p>Imvula Labs ("we", "us", or "our") operates the Imvula OS platform. This page informs you of our policies regarding the collection, use, and disclosure of personal data when you use our Service. We comply strictly with the Protection of Personal Information Act (POPIA) of South Africa.</p>
     
-    <h2>1. Information Collection and Use</h2>
-    <p>We collect several different types of information for various purposes to provide and improve our Service to you. This includes your email address, business name, and the data you input into the platform (such as assets and risks). We do not sell your data to third parties.</p>
+    <h2>1. Information We Collect</h2>
+    <ul>
+        <li><strong>Account Data:</strong> When you register, we collect your email address, password (securely hashed using Bcrypt), and organisation name.</li>
+        <li><strong>Platform Data:</strong> We store the assets, risks, assessments, and findings you input into the platform.</li>
+        <li><strong>Payment Data:</strong> If you upgrade to a paid tier, our third-party payment processors handle your billing information. We do not store your credit card details on our servers.</li>
+        <li><strong>AI Usage Data:</strong> We log prompts and responses within the platform to monitor usage limits and ensure platform stability.</li>
+    </ul>
     
-    <h2>2. Security of Data</h2>
-    <p>The security of your data is important to us. All passwords are cryptographically hashed using Bcrypt. Data is transmitted over HTTPS, and our databases are hosted on secure cloud infrastructure (Render). However, remember that no method of transmission over the Internet is 100% secure.</p>
+    <h2>2. How We Use Your Data</h2>
+    <p>We use your data to provide and maintain the Imvula OS service, notify you about changes, provide customer support, and monitor usage to prevent abuse and manage rate limits. We do not sell your personal data or your organisation's security data to third parties.</p>
     
-    <h2>3. AI Processing</h2>
-    <p>Imvula OS may use AI models to process data. We do not use your private business data to train public AI models. All AI actions require human approval via the Guardian AI framework.</p>
+    <h2>3. AI Data Handling (DeepSeek Integration)</h2>
+    <p>When you use the AI features, your prompts may be sent to our AI provider (DeepSeek). <strong>We have configured our platform to ensure that your proprietary security data is not used to train public foundational models.</strong> AI actions require human approval via our Guardian AI framework.</p>
     
-    <h2>4. Contact Us</h2>
-    <p>If you have any questions about this Privacy Policy, please contact us at info@imvulalabs.co.za.</p>
+    <h2>4. Security of Data</h2>
+    <p>We use industry-standard security measures, including Bcrypt password hashing, HTTPS encryption for data in transit, and PostgreSQL databases hosted on secure cloud infrastructure (Render).</p>
+    
+    <h2>5. Your POPIA Rights</h2>
+    <p>Under POPIA, you have the right to access, correct, or delete your personal information. You may also object to the processing of your data. To exercise these rights, please contact us.</p>
+    
+    <h2>6. Contact Us</h2>
+    <p>If you have any questions about this Privacy Policy, please contact us at privacy@imvulalabs.co.za.</p>
 </main>
 <footer>
-    <div class="footer-brand"><img src="../assets/logo.svg" alt="Imvula Labs" style="height:24px;"><strong>Imvula Labs</strong></div>
-    <div style="margin: 15px 0; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
-        <a href="../pages/methodology.html" style="color: #94a3b8; text-decoration: none; font-size: 13px;">Methodology</a>
-        <a href="../pages/disclosure.html" style="color: #94a3b8; text-decoration: none; font-size: 13px;">Responsible Disclosure</a>
-        <a href="../pages/terms.html" style="color: #94a3b8; text-decoration: none; font-size: 13px;">Terms of Service</a>
-        <a href="../pages/privacy.html" style="color: #94a3b8; text-decoration: none; font-size: 13px;">Privacy Policy</a>
-    </div>
-    <p>© 2026 Imvula Labs. Ethical Cybersecurity. All rights reserved.</p>
+    <p>© 2026 Imvula Labs. Ethical Cybersecurity.</p>
 </footer>
 </body>
 </html>
