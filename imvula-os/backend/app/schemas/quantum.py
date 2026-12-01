@@ -45,6 +45,9 @@ class RiskCreate(BaseModel):
     assignee_id: int | None = None
     evidence: str = ""
     remediation_notes: str = ""
+    cve_reference: str = ""
+    business_impact: str = ""
+    remediation_deadline: datetime | None = None
 
 
 class RiskUpdate(BaseModel):
@@ -59,6 +62,10 @@ class RiskUpdate(BaseModel):
     assignee_id: int | None = None
     evidence: str | None = None
     remediation_notes: str | None = None
+    cve_reference: str | None = None
+    business_impact: str | None = None
+    remediation_deadline: datetime | None = None
+    verification_status: str | None = Field(default=None, pattern="^(pending|verified)$")
 
 
 class RiskOut(BaseModel):
@@ -72,6 +79,10 @@ class RiskOut(BaseModel):
     assignee_id: int | None
     evidence: str
     remediation_notes: str
+    cve_reference: str
+    business_impact: str
+    remediation_deadline: datetime | None
+    verification_status: str
     model_config = {"from_attributes": True}
 
 

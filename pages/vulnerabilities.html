@@ -80,6 +80,8 @@
                 <select id="riskAssignee">
                     <option value="">Assignee...</option>
                 </select>
+                <input type="text" id="riskCve" placeholder="CVE-202X-XXXX (Optional)">
+                <input type="date" id="riskDeadline" title="Remediation Deadline">
                 <button type="submit" id="submitBtn">Add Vulnerability</button>
             </form>
         </div>
@@ -133,10 +135,21 @@
         <select id="editAssignee"><option value="">Unassigned</option></select>
         <label>Description</label>
         <textarea id="editDescription" rows="3"></textarea>
+        <label>CVE Reference</label>
+        <input type="text" id="editCve" placeholder="e.g. CVE-2024-1234">
+        <label>Business Impact</label>
+        <textarea id="editImpact" rows="2" placeholder="What happens to the business if this is exploited?"></textarea>
+        <label>Remediation Deadline</label>
+        <input type="date" id="editDeadline">
         <label>Evidence (URLs, screenshots, PoC notes)</label>
         <textarea id="editEvidence" rows="2"></textarea>
         <label>Remediation Notes</label>
         <textarea id="editRemediation" rows="2"></textarea>
+        <label>Verification Status</label>
+        <select id="editVerification">
+            <option value="pending">Pending Verification</option>
+            <option value="verified">Verified Resolved</option>
+        </select>
         <div style="display:flex; gap:10px; margin-top:8px;">
             <button onclick="saveEdit()" style="flex:1; padding:12px; background:#00ff9d; color:#0a0e17; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Save Changes</button>
             <button onclick="viewHistory()" style="padding:12px 20px; background:#334155; color:#fff; border:none; border-radius:6px; cursor:pointer;">History</button>
@@ -200,7 +213,10 @@
         if (risks.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No vulnerabilities yet.</td></tr>'; return; }
         tbody.innerHTML = risks.map(r => `
             <tr>
-                <td><strong style="color:#fff;">${esc(r.title)}</strong></td>
+                <td>
+                    <strong style="color:#fff;">${esc(r.title)}</strong>
+                    ${r.cve_reference ? `<br><span style="font-size:11px; color:#eab308; font-family:monospace;">${esc(r.cve_reference)}</span>` : ''}
+                </td>
                 <td>${esc(assetMap[r.asset_id] || "#" + r.asset_id)}</td>
                 <td><span class="badge ${esc(r.severity)}">${esc(r.severity)}</span></td>
                 <td><span class="badge ${esc(r.status)}">${esc(r.status).replace('_',' ')}</span></td>
@@ -227,7 +243,9 @@
                     title: document.getElementById("riskTitle").value.trim(),
                     severity: document.getElementById("riskSeverity").value,
                     assignee_id: document.getElementById("riskAssignee").value ? parseInt(document.getElementById("riskAssignee").value) : null,
-                    description: "", evidence: "", remediation_notes: ""
+                    cve_reference: document.getElementById("riskCve").value.trim(),
+                    remediation_deadline: document.getElementById("riskDeadline").value ? new Date(document.getElementById("riskDeadline").value).toISOString() : null,
+                    description: "", evidence: "", remediation_notes: "", business_impact: ""
                 }
             });
             document.getElementById("riskForm").reset();
@@ -250,6 +268,10 @@
         document.getElementById("editDescription").value = r.description || "";
         document.getElementById("editEvidence").value = r.evidence || "";
         document.getElementById("editRemediation").value = r.remediation_notes || "";
+        document.getElementById("editCve").value = r.cve_reference || "";
+        document.getElementById("editImpact").value = r.business_impact || "";
+        document.getElementById("editDeadline").value = r.remediation_deadline ? r.remediation_deadline.split('T')[0] : "";
+        document.getElementById("editVerification").value = r.verification_status || "pending";
         document.getElementById("historyPanel").style.display = "none";
         document.getElementById("detailModal").style.display = "flex";
     };
@@ -267,7 +289,11 @@
                     assignee_id: document.getElementById("editAssignee").value ? parseInt(document.getElementById("editAssignee").value) : null,
                     description: document.getElementById("editDescription").value,
                     evidence: document.getElementById("editEvidence").value,
-                    remediation_notes: document.getElementById("editRemediation").value
+                    remediation_notes: document.getElementById("editRemediation").value,
+                    cve_reference: document.getElementById("editCve").value.trim(),
+                    business_impact: document.getElementById("editImpact").value,
+                    remediation_deadline: document.getElementById("editDeadline").value ? new Date(document.getElementById("editDeadline").value).toISOString() : null,
+                    verification_status: document.getElementById("editVerification").value
                 }
             });
             closeDetail();

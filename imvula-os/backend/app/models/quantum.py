@@ -48,6 +48,11 @@ class Risk(Base):
     )
     evidence: Mapped[str] = mapped_column(Text, default="")
     remediation_notes: Mapped[str] = mapped_column(Text, default="")
+    cve_reference: Mapped[str] = mapped_column(String(50), default="")
+    business_impact: Mapped[str] = mapped_column(Text, default="")
+    remediation_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    verification_status: Mapped[str] = mapped_column(String(20), default="pending")
+    # verification: pending | verified
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
