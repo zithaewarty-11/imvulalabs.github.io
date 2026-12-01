@@ -24,3 +24,7 @@ class UserOut(BaseModel):
     org_id: int
 
     model_config = {"from_attributes": True}
+
+
+class UserRoleUpdate(BaseModel):
+    role: str = Field(pattern="^(owner|admin|security_manager|analyst|compliance_officer|viewer|member)$")

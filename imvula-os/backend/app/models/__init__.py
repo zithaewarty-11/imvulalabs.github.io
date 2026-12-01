@@ -1,6 +1,7 @@
 from app.models.ai_usage import AIUsage
 from app.models.assessment import Assessment, AssessmentFinding
 from app.models.audit import AuditEvent
+from app.models.notification import Notification
 from app.models.automation import Task
 from app.models.guardian import Agent, AgentRun
 from app.models.quantum import Asset, Remediation, Risk
@@ -18,5 +19,6 @@ __all__ = [
     "AIUsage",
     "Assessment",
     "AssessmentFinding",
+    "Notification",
     "AuditEvent",
 ]
