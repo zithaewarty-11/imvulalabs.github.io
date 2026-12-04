@@ -23,7 +23,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('cve_id', sa.String(length=30), nullable=False),
     sa.Column('title', sa.String(length=300), nullable=False),
-    sa.Column('description', sa.Text(), nullable=False),
+    sa.Column('description', sa.Text(), nullable=False, server_default=''),
     sa.Column('severity', sa.String(length=20), nullable=False),
     sa.Column('source', sa.String(length=50), nullable=False),
     sa.Column('vendor_project', sa.String(length=200), nullable=False),

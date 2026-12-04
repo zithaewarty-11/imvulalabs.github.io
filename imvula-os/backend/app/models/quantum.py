@@ -17,7 +17,7 @@ class Asset(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     asset_type: Mapped[str] = mapped_column(String(50), nullable=False)
     criticality: Mapped[str] = mapped_column(String(20), default="medium")
-    category: Mapped[str] = mapped_column(String(50), default="general")
+    category: Mapped[str] = mapped_column(String(50), default="general", server_default="general")
     owner_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), nullable=True, index=True
     )
@@ -46,12 +46,12 @@ class Risk(Base):
     assignee_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id"), nullable=True, index=True
     )
-    evidence: Mapped[str] = mapped_column(Text, default="")
-    remediation_notes: Mapped[str] = mapped_column(Text, default="")
-    cve_reference: Mapped[str] = mapped_column(String(50), default="")
-    business_impact: Mapped[str] = mapped_column(Text, default="")
+    evidence: Mapped[str] = mapped_column(Text, default="", server_default="")
+    remediation_notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    cve_reference: Mapped[str] = mapped_column(String(50), default="", server_default="")
+    business_impact: Mapped[str] = mapped_column(Text, default="", server_default="")
     remediation_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    verification_status: Mapped[str] = mapped_column(String(20), default="pending")
+    verification_status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending")
     # verification: pending | verified
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
