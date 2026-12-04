@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Security Assistant — Imvula Labs</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        .chat-container { display: flex; flex-direction: column; height: calc(100vh - 120px); background: #111827; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; }
+        .chat-header { padding: 15px 20px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; background: #0f172a; }
+        .chat-header h3 { margin: 0; color: #fff; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 80%; padding: 15px; border-radius: 8px; line-height: 1.6; font-size: 14px; }
+        .message.user { align-self: flex-end; background: #1e293b; color: #fff; border-right: 3px solid #00ff9d; }
+        .message.ai { align-self: flex-start; background: #0f172a; color: #e2e8f0; border-left: 3px solid #334155; }
+        .message.ai strong { color: #00ff9d; display: block; margin-bottom: 5px; }
+        .chat-input-area { padding: 15px 20px; border-top: 1px solid #1e293b; background: #0f172a; display: flex; gap: 10px; }
+        .chat-input-area input { flex: 1; padding: 12px; background: #111827; border: 1px solid #334155; border-radius: 6px; color: #fff; outline: none; }
+        .chat-input-area input:focus { border-color: #00ff9d; }
+        .chat-input-area button { padding: 12px 24px; background: #00ff9d; color: #0a0e17; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .typing { color: #94a3b8; font-style: italic; font-size: 13px; display: none; }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><img src="../assets/logo.svg" alt="Imvula Labs"><span>Imvula<span class="accent">Labs</span></span></div>
+        <nav>
+            <a href="executive.html"><span class="icon">📊</span><span>Executive View</span></a>
+            <a href="dashboard.html"><span class="icon">◈</span><span>Operations</span></a>
+            <a href="assessments.html"><span class="icon">📋</span><span>Assessments</span></a>
+            <a href="assets.html"><span class="icon">⌬</span><span>Assets</span></a>
+            <a href="vulnerabilities.html"><span class="icon">⌁</span><span>Vulnerabilities</span></a>
+            <a href="incidents.html"><span class="icon">🚨</span><span>Incidents</span></a>
+            <a href="ai-assistant.html" class="active"><span class="icon">🤖</span><span>AI Assistant</span></a>
+            <a href="intelligence.html"><span class="icon">🧠</span><span>Intelligence</span></a>
+            <a href="reports.html"><span class="icon">▣</span><span>Reports</span></a>
+            <a href="team.html"><span class="icon">👥</span><span>Team</span></a>
+            <a href="#" id="logoutLink"><span class="icon">↩</span><span>Sign Out</span></a>
+        </nav>
+        <div class="sidebar-footer" id="userFooter">—</div>
+    </aside>
+    <main class="main-content">
+        <div class="chat-container">
+            <div class="chat-header">
+                <div>
+                    <h3>Imvula AI Assistant</h3>
+                    <span style="color:#94a3b8; font-size:12px;">Powered by Secure AI Gateway</span>
+                </div>
+                <span style="color:#00ff9d; font-size:12px; font-weight:700; border:1px solid #00ff9d; padding:4px 10px; border-radius:12px;">● ONLINE</span>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai">
+                    <strong>Imvula AI</strong>
+                    Hello. I am your security assistant. I can help explain vulnerabilities, suggest remediation steps, or summarize risk reports. How can I help you today?
+                </div>
+            </div>
+
+            <div class="typing" id="typingIndicator" style="padding: 0 20px 10px;">Imvula AI is thinking...</div>
+
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Ask about a vulnerability, compliance, or remediation..." autocomplete="off">
+                <button id="sendBtn">Send</button>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="../js/imvula-config.js"></script>
+<script src="../js/imvula-auth.js"></script>
+<script>
+(function () {
+    if (!window.ImvulaAuth.isLoggedIn()) { window.location.href = window.IMVULA.url("pages/login.html"); return; }
+    document.getElementById("logoutLink").addEventListener("click", (e) => { e.preventDefault(); window.ImvulaAuth.logout(); });
+
+    const chatMessages = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const typing = document.getElementById("typingIndicator");
+
+    function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        // 1. Add user message
+        chatMessages.innerHTML += `<div class="message user">${esc(text)}</div>`;
+        chatInput.value = "";
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        
+        // 2. Show typing indicator
+        typing.style.display = "block";
+        sendBtn.disabled = true;
+
+        try {
+            // 3. Call backend
+            const res = await window.ImvulaAuth.api("/ai/complete", {
+                method: "POST",
+                body: { prompt: text, max_tokens: 512 }
+            });
+
+            // 4. Hide typing, add AI response
+            typing.style.display = "none";
+            sendBtn.disabled = false;
+            
+            chatMessages.innerHTML += `
+                <div class="message ai">
+                    <strong>Imvula AI (${esc(res.provider)})</strong>
+                    ${esc(res.response)}
+                </div>
+            `;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        } catch (err) {
+            typing.style.display = "none";
+            sendBtn.disabled = false;
+            chatMessages.innerHTML += `<div class="message ai" style="border-left-color:#ef4444; color:#ef4444;">Error: ${esc(err.message)}</div>`;
+        }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    chatInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+    window.ImvulaAuth.me().then(me => {
+        document.getElementById("userFooter").textContent = me.email + " · " + me.role;
+    });
+})();
+</script>
+</body>
+</html>

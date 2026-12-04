@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Intelligence — Imvula Labs</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .badge.critical { background: #ef4444; color: #fff; }
+        .badge.high { background: #f97316; color: #fff; }
+        .badge.medium { background: #eab308; color: #0a0e17; }
+        .advisory-card { background: #111827; border: 1px solid #1e293b; border-left: 4px solid #334155; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+        .advisory-card.critical { border-left-color: #ef4444; }
+        .advisory-card.high { border-left-color: #f97316; }
+        .advisory-card.matched { border-left-color: #00ff9d; box-shadow: 0 0 15px rgba(0,255,157,0.1); }
+        .cve-code { font-family: monospace; color: #00ff9d; font-weight: 700; font-size: 13px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .tab-btn { background: none; border: none; color: #94a3b8; font-size: 15px; font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 6px; }
+        .tab-btn.active { background: #00ff9d; color: #0a0e17; }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><img src="../assets/logo.svg" alt="Imvula Labs"><span>Imvula<span class="accent">Labs</span></span></div>
+        <nav>
+            <a href="executive.html"><span class="icon">📊</span><span>Executive View</span></a>
+            <a href="dashboard.html"><span class="icon">◈</span><span>Operations</span></a>
+            <a href="assessments.html"><span class="icon">📋</span><span>Assessments</span></a>
+            <a href="assets.html"><span class="icon">⌬</span><span>Assets</span></a>
+            <a href="vulnerabilities.html"><span class="icon">⌁</span><span>Vulnerabilities</span></a>
+            <a href="incidents.html"><span class="icon">🚨</span><span>Incidents</span></a>
+            <a href="threat-intel.html" class="active"><span class="icon">🌐</span><span>Threat Intel</span></a>
+            <a href="ai-assistant.html"><span class="icon">🤖</span><span>AI Assistant</span></a>
+            <a href="reports.html"><span class="icon">▣</span><span>Reports</span></a>
+            <a href="team.html"><span class="icon">👥</span><span>Team</span></a>
+            <a href="#" id="logoutLink"><span class="icon">↩</span><span>Sign Out</span></a>
+        </nav>
+        <div class="sidebar-footer" id="userFooter">—</div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h1>Threat Intelligence Centre</h1>
+                <p style="color:#94a3b8; margin:5px 0 0 0;">Live CVE advisories from CISA's Known Exploited Vulnerabilities feed.</p>
+            </div>
+            <button id="refreshBtn" style="padding: 10px 20px; background: #00ff9d; color: #0a0e17; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">🔄 Refresh from CISA</button>
+        </div>
+
+        <div id="refreshStatus" style="display:none; background:#022c22; color:#00ff9d; padding:10px 14px; border-radius:6px; margin-top:15px; font-size:13px; border:1px solid #00ff9d;"></div>
+
+        <div class="tabs" style="margin-top:20px;">
+            <button class="tab-btn active" onclick="switchTab('all', this)">All Advisories</button>
+            <button class="tab-btn" onclick="switchTab('matched', this)">Matched to My Assets</button>
+        </div>
+
+        <div id="contentArea">
+            <p style="color:#94a3b8;">Loading...</p>
+        </div>
+    </main>
+</div>
+<script src="../js/imvula-config.js"></script>
+<script src="../js/imvula-auth.js"></script>
+<script>
+(function () {
+    if (!window.ImvulaAuth.isLoggedIn()) { window.location.href = window.IMVULA.url("pages/login.html"); return; }
+    document.getElementById("logoutLink").addEventListener("click", (e) => { e.preventDefault(); window.ImvulaAuth.logout(); });
+
+    let currentTab = "all";
+
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    function renderAdvisory(a, matchedAssets) {
+        const matchedClass = matchedAssets ? "matched" : "";
+        const matchBadge = matchedAssets 
+            ? `<div style="margin-top:12px; padding:10px; background:#022c22; border:1px solid #00ff9d; border-radius:6px; font-size:12px;">
+                 <strong style="color:#00ff9d;">⚠ Potential match (requires verification):</strong>
+                 <span style="color:#e2e8f0;">${matchedAssets.map(a => esc(a)).join(", ")}</span>
+               </div>` 
+            : "";
+        return `
+            <div class="advisory-card ${matchedClass}" style="border-left-color: ${a.severity === 'critical' ? '#ef4444' : '#f97316'};">
+                <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:10px;">
+                    <div style="flex:1; min-width:250px;">
+                        <div class="cve-code">${esc(a.cve_id)}</div>
+                        <h4 style="color:#fff; margin:6px 0 8px 0;">${esc(a.title)}</h4>
+                        <p style="color:#94a3b8; font-size:13px; margin:0 0 10px 0;">${esc(a.description)}</p>
+                        <div style="font-size:12px; color:#64748b;">
+                            <span><strong>Vendor:</strong> ${esc(a.vendor_project)}</span> · 
+                            <span><strong>Product:</strong> ${esc(a.product)}</span> · 
+                            <span><strong>Added:</strong> ${esc(a.date_added)}</span>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <span class="badge ${a.severity}">${esc(a.severity)}</span>
+                        <div style="margin-top:10px;">
+                            <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#00ff9d; font-size:12px; text-decoration:none;">View on NVD →</a>
+                        </div>
+                    </div>
+                </div>
+                ${matchBadge}
+            </div>
+        `;
+    }
+
+    async function loadAll() {
+        document.getElementById("contentArea").innerHTML = '<p style="color:#94a3b8;">Loading advisories...</p>';
+        try {
+            const advisories = await window.ImvulaAuth.api("/threat-intel");
+            if (advisories.length === 0) {
+                document.getElementById("contentArea").innerHTML = '<div class="card" style="text-align:center; padding:40px;"><p style="color:#94a3b8;">No advisories cached yet. Click <strong>Refresh from CISA</strong> to fetch the latest feed.</p></div>';
+                return;
+            }
+            document.getElementById("contentArea").innerHTML = advisories.map(a => renderAdvisory(a, null)).join("");
+        } catch (err) {
+            document.getElementById("contentArea").innerHTML = `<p style="color:#ef4444;">Error: ${esc(err.message)}</p>`;
+        }
+    }
+
+    async function loadMatched() {
+        document.getElementById("contentArea").innerHTML = '<p style="color:#94a3b8;">Matching advisories against your assets...</p>';
+        try {
+            const matches = await window.ImvulaAuth.api("/threat-intel/match");
+            if (matches.length === 0) {
+                document.getElementById("contentArea").innerHTML = '<div class="card" style="text-align:center; padding:40px;"><p style="color:#94a3b8;">No matches found. Either your assets don\'t match any recent CVEs, or you need to refresh the feed first.</p></div>';
+                return;
+            }
+            document.getElementById("contentArea").innerHTML = matches.map(m => renderAdvisory(m.advisory, m.matched_assets)).join("");
+        } catch (err) {
+            document.getElementById("contentArea").innerHTML = `<p style="color:#ef4444;">Error: ${esc(err.message)}</p>`;
+        }
+    }
+
+    window.switchTab = function(tab, btnEl) {
+        currentTab = tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btnEl.classList.add("active");
+        if (tab === "all") loadAll(); else loadMatched();
+    };
+
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("refreshBtn");
+        const status = document.getElementById("refreshStatus");
+        btn.disabled = true; btn.textContent = "Fetching from CISA...";
+        status.style.display = "none";
+        try {
+            const result = await window.ImvulaAuth.api("/threat-intel/refresh", { method: "POST" });
+            status.textContent = `✅ Refreshed: ${result.inserted} new, ${result.updated} updated (source: ${result.source})`;
+            status.style.display = "block";
+            if (currentTab === "all") loadAll(); else loadMatched();
+        } catch (err) {
+            status.textContent = "❌ Refresh failed: " + err.message;
+            status.style.background = "#450a0a"; status.style.color = "#ef4444"; status.style.borderColor = "#ef4444";
+            status.style.display = "block";
+        } finally {
+            btn.disabled = false; btn.textContent = "🔄 Refresh from CISA";
+        }
+    });
+
+    window.ImvulaAuth.me().then(me => {
+        document.getElementById("userFooter").textContent = me.email + " · " + me.role;
+        loadAll();
+    });
+})();
+</script>
+</body>
+</html>
