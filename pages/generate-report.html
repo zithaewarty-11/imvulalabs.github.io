@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report — Imvula Labs</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0e17; margin: 0; padding: 0; color: #111; }
+        .toolbar { position: sticky; top: 0; background: #111827; border-bottom: 1px solid #334155; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+        .toolbar a { color: #00ff9d; text-decoration: none; font-size: 14px; }
+        .toolbar button { background: #00ff9d; color: #0a0e17; border: none; padding: 10px 24px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .report-page { max-width: 850px; margin: 30px auto; background: #fff; padding: 60px 70px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        .report-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #111827; padding-bottom: 20px; margin-bottom: 30px; }
+        .report-header h1 { margin: 0; font-size: 26px; }
+        .report-meta { text-align: right; font-size: 12px; color: #64748b; line-height: 1.6; }
+        .section { margin-bottom: 32px; }
+        .section h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; margin-bottom: 14px; }
+        .section p { margin: 0 0 10px 0; line-height: 1.7; color: #374151; font-size: 14px; }
+        .info-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 20px; font-size: 14px; }
+        .info-grid .label { color: #6b7280; font-weight: 600; }
+        .summary-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 16px 0; }
+        .summary-box .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; text-align: center; }
+        .summary-box .stat .num { font-size: 28px; font-weight: 800; line-height: 1; }
+        .summary-box .stat .lbl { font-size: 11px; text-transform: uppercase; color: #6b7280; margin-top: 6px; letter-spacing: 0.5px; }
+        .stat.critical .num { color: #dc2626; }
+        .stat.high .num { color: #ea580c; }
+        .stat.medium .num { color: #ca8a04; }
+        .stat.low .num { color: #16a34a; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        th { background: #f3f4f6; text-align: left; padding: 10px; font-size: 11px; text-transform: uppercase; color: #374151; border-bottom: 2px solid #d1d5db; }
+        td { padding: 12px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: top; color: #374151; }
+        .severity { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .severity.critical { background: #dc2626; color: #fff; }
+        .severity.high { background: #ea580c; color: #fff; }
+        .severity.medium { background: #ca8a04; color: #fff; }
+        .severity.low { background: #16a34a; color: #fff; }
+        .report-footer { border-top: 1px solid #e5e7eb; margin-top: 40px; padding-top: 20px; font-size: 11px; color: #6b7280; line-height: 1.6; }
+        @media print {
+            .toolbar { display: none !important; }
+            body { background: white !important; }
+            .report-page { box-shadow: none !important; margin: 0 !important; padding: 40px !important; max-width: 100% !important; }
+            .section { page-break-inside: avoid; }
+            tr { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toolbar">
+    <a href="reports-hub.html">← Back to Reports Hub</a>
+    <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+</div>
+
+<div class="report-page" id="report">
+    <p style="text-align:center; color:#6b7280; padding: 60px 0;">Loading report...</p>
+</div>
+
+<script src="../js/imvula-config.js"></script>
+<script src="../js/imvula-auth.js"></script>
+<script>
+(function () {
+    if (!window.ImvulaAuth.isLoggedIn()) { window.location.href = window.IMVULA.url("pages/login.html"); return; }
+
+    const params = new URLSearchParams(window.location.search);
+    const type = params.get("type");
+    const framework = params.get("framework");
+
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function fmtDate(iso) { if (!iso) return "—"; try { const d = new Date(iso.includes("Z") || iso.includes("+") ? iso : iso + "Z"); return d.toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { return iso; } }
+
+    function header(title, user) {
+        const ref = "IMV-" + type.toUpperCase() + "-" + Date.now().toString(36).toUpperCase().slice(-6);
+        return `
+            <div class="report-header">
+                <div>
+                    <h1>${esc(title)}</h1>
+                    <div style="color:#64748b; font-size:13px; margin-top:4px;">Understand the risk. Prioritise the fix.</div>
+                </div>
+                <div class="report-meta">
+                    <div><strong>Imvula Labs</strong></div>
+                    <div>info@imvulalabs.co.za</div>
+                    <div>Organisation #${user.org_id}</div>
+                    <div>Ref: ${ref}</div>
+                    <div>Generated: ${fmtDate(new Date().toISOString())}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function footer() {
+        return `
+            <div class="report-footer">
+                <p><strong>Report Notice:</strong> This report is generated from data recorded in the Imvula OS platform. All figures reflect stored records at the time of generation. No automated scanning was performed by this report generator.</p>
+                <p>© ${new Date().getFullYear()} Imvula Labs. All rights reserved.</p>
+            </div>
+        `;
+    }
+
+    async function buildExecutiveReport(user) {
+        const data = await window.ImvulaAuth.api("/intelligence/risk-score");
+        const insights = await window.ImvulaAuth.api("/intelligence-engine/insights");
+        const rc = data.risk_counts || {};
+        const levelColor = { LOW: "#16a34a", MEDIUM: "#ca8a04", HIGH: "#ea580c", CRITICAL: "#dc2626" }[data.level] || "#374151";
+
+        const insightsHtml = (insights.insights || []).slice(0, 5).map(i => `
+            <tr>
+                <td><strong>${esc(i.title)}</strong></td>
+                <td><span class="severity ${i.severity === 'critical' ? 'critical' : i.severity === 'high' ? 'high' : i.severity === 'medium' ? 'medium' : 'low'}">${esc(i.severity)}</span></td>
+                <td>${esc(i.recommendation)}</td>
+            </tr>
+        `).join("") || '<tr><td colspan="3" style="text-align:center;color:#6b7280;">No systemic risks identified.</td></tr>';
+
+        return `
+            ${header("Executive Risk Report", user)}
+            <div class="section">
+                <h2>1. Overall Risk Posture</h2>
+                <div style="display:flex; gap:30px; align-items:center; margin:20px 0; padding:20px; background:#f8fafc; border-radius:8px;">
+                    <div style="text-align:center; min-width:150px;">
+                        <div style="font-size:56px; font-weight:800; color:${levelColor}; line-height:1;">${data.score}</div>
+                        <div style="font-size:11px; color:#6b7280; text-transform:uppercase;">Score / 100</div>
+                    </div>
+                    <div style="border-left:1px solid #d1d5db; padding-left:30px; flex:1;">
+                        <div style="font-size:24px; font-weight:800; color:${levelColor};">${data.level} RISK</div>
+                        <p style="margin:8px 0 0 0; color:#374151; font-size:14px;">${esc(data.message)}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="section">
+                <h2>2. Vulnerability Distribution</h2>
+                <div class="summary-box">
+                    <div class="stat critical"><div class="num">${rc.critical || 0}</div><div class="lbl">Critical</div></div>
+                    <div class="stat high"><div class="num">${rc.high || 0}</div><div class="lbl">High</div></div>
+                    <div class="stat medium"><div class="num">${rc.medium || 0}</div><div class="lbl">Medium</div></div>
+                    <div class="stat low"><div class="num">${rc.low || 0}</div><div class="lbl">Low</div></div>
+                    <div class="stat"><div class="num">${data.total_assets}</div><div class="lbl">Assets</div></div>
+                </div>
+            </div>
+            <div class="section">
+                <h2>3. Top Recommendations</h2>
+                <table>
+                    <thead><tr><th>Finding</th><th>Severity</th><th>Action</th></tr></thead>
+                    <tbody>${insightsHtml}</tbody>
+                </table>
+            </div>
+            ${footer()}
+        `;
+    }
+
+    async function buildVulnerabilityReport(user) {
+        const risks = await window.ImvulaAuth.api("/quantum/risks");
+        const openRisks = risks.filter(r => r.status === "open" || r.status === "in_progress");
+        const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+        openRisks.forEach(r => { if (counts[r.severity] !== undefined) counts[r.severity]++; });
+
+        const rows = openRisks.length === 0
+            ? '<tr><td colspan="5" style="text-align:center;color:#6b7280;">No open vulnerabilities.</td></tr>'
+            : openRisks.map(r => `
+                <tr>
+                    <td><strong>${esc(r.title)}</strong>${r.cve_reference ? `<br><span style="font-size:11px; color:#ca8a04; font-family:monospace;">${esc(r.cve_reference)}</span>` : ''}</td>
+                    <td><span class="severity ${esc(r.severity)}">${esc(r.severity)}</span></td>
+                    <td>${esc(r.status.replace('_', ' '))}</td>
+                    <td>${esc(r.remediation_notes || "—")}</td>
+                    <td>${r.remediation_deadline ? fmtDate(r.remediation_deadline) : "—"}</td>
+                </tr>
+            `).join("");
+
+        return `
+            ${header("Vulnerability Report", user)}
+            <div class="section">
+                <h2>1. Summary</h2>
+                <p>This report covers all currently open and in-progress vulnerabilities recorded in your organisation's platform. ${openRisks.length} finding${openRisks.length === 1 ? "" : "s"} total.</p>
+                <div class="summary-box">
+                    <div class="stat critical"><div class="num">${counts.critical}</div><div class="lbl">Critical</div></div>
+                    <div class="stat high"><div class="num">${counts.high}</div><div class="lbl">High</div></div>
+                    <div class="stat medium"><div class="num">${counts.medium}</div><div class="lbl">Medium</div></div>
+                    <div class="stat low"><div class="num">${counts.low}</div><div class="lbl">Low</div></div>
+                </div>
+            </div>
+            <div class="section">
+                <h2>2. Open Findings</h2>
+                <table>
+                    <thead><tr><th>Vulnerability</th><th>Severity</th><th>Status</th><th>Remediation</th><th>Deadline</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            ${footer()}
+        `;
+    }
+
+    async function buildComplianceReport(user) {
+        const fw = framework || "POPIA";
+        const controls = await window.ImvulaAuth.api(`/compliance/${fw}`);
+        const total = controls.length;
+        const compliant = controls.filter(c => c.status === "compliant").length;
+        const inProgress = controls.filter(c => c.status === "in_progress").length;
+        const notStarted = controls.filter(c => c.status === "not_started").length;
+        const pct = total === 0 ? 0 : Math.round((compliant / total) * 100);
+
+        const rows = controls.map(c => `
+            <tr>
+                <td style="font-family:monospace; color:#ca8a04;">${esc(c.control_code)}</td>
+                <td><strong>${esc(c.title)}</strong></td>
+                <td><span class="severity ${c.status === 'compliant' ? 'low' : c.status === 'in_progress' ? 'medium' : c.status === 'not_applicable' ? 'low' : 'high'}">${esc(c.status.replace('_', ' '))}</span></td>
+                <td>${esc(c.evidence || "—")}</td>
+            </tr>
+        `).join("");
+
+        return `
+            ${header(`Compliance Readiness — ${fw}`, user)}
+            <div class="section">
+                <h2>1. Overall Readiness</h2>
+                <div style="display:flex; gap:30px; align-items:center; margin:20px 0; padding:20px; background:#f8fafc; border-radius:8px;">
+                    <div style="text-align:center; min-width:150px;">
+                        <div style="font-size:56px; font-weight:800; color:${pct >= 80 ? '#16a34a' : pct >= 50 ? '#ca8a04' : '#dc2626'}; line-height:1;">${pct}%</div>
+                        <div style="font-size:11px; color:#6b7280; text-transform:uppercase;">Readiness</div>
+                    </div>
+                    <div style="border-left:1px solid #d1d5db; padding-left:30px; flex:1; font-size:14px; color:#374151;">
+                        <div><strong>${compliant}</strong> compliant</div>
+                        <div><strong>${inProgress}</strong> in progress</div>
+                        <div><strong>${notStarted}</strong> not started</div>
+                        <div style="margin-top:8px; color:#6b7280; font-size:12px;"><em>This is a readiness tracker, not a certification.</em></div>
+                    </div>
+                </div>
+            </div>
+            <div class="section">
+                <h2>2. Control Status</h2>
+                <table>
+                    <thead><tr><th>Code</th><th>Control</th><th>Status</th><th>Evidence / Notes</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            ${footer()}
+        `;
+    }
+
+    async function buildIncidentReport(user) {
+        const incidents = await window.ImvulaAuth.api("/incidents");
+        const byStatus = { open: 0, investigating: 0, contained: 0, resolved: 0 };
+        const bySeverity = { critical: 0, high: 0, medium: 0, low: 0 };
+        incidents.forEach(i => { if (byStatus[i.status] !== undefined) byStatus[i.status]++; if (bySeverity[i.severity] !== undefined) bySeverity[i.severity]++; });
+
+        const rows = incidents.length === 0
+            ? '<tr><td colspan="5" style="text-align:center;color:#6b7280;">No incidents recorded.</td></tr>'
+            : incidents.map(i => `
+                <tr>
+                    <td>${fmtDate(i.created_at)}</td>
+                    <td><strong>${esc(i.title)}</strong></td>
+                    <td>${esc(i.category.replace('_', ' '))}</td>
+                    <td><span class="severity ${esc(i.severity)}">${esc(i.severity)}</span></td>
+                    <td>${esc(i.status)}</td>
+                </tr>
+            `).join("");
+
+        return `
+            ${header("Incident Response Report", user)}
+            <div class="section">
+                <h2>1. Summary</h2>
+                <p>This report covers all incidents recorded in your organisation's platform. ${incidents.length} total.</p>
+                <div class="summary-box">
+                    <div class="stat critical"><div class="num">${bySeverity.critical}</div><div class="lbl">Critical</div></div>
+                    <div class="stat high"><div class="num">${bySeverity.high}</div><div class="lbl">High</div></div>
+                    <div class="stat medium"><div class="num">${bySeverity.medium}</div><div class="lbl">Medium</div></div>
+                    <div class="stat low"><div class="num">${bySeverity.low}</div><div class="lbl">Low</div></div>
+                </div>
+                <div class="summary-box" style="margin-top:12px;">
+                    <div class="stat critical"><div class="num">${byStatus.open}</div><div class="lbl">Open</div></div>
+                    <div class="stat medium"><div class="num">${byStatus.investigating}</div><div class="lbl">Investigating</div></div>
+                    <div class="stat high"><div class="num">${byStatus.contained}</div><div class="lbl">Contained</div></div>
+                    <div class="stat low"><div class="num">${byStatus.resolved}</div><div class="lbl">Resolved</div></div>
+                </div>
+            </div>
+            <div class="section">
+                <h2>2. Incident Timeline</h2>
+                <table>
+                    <thead><tr><th>Date</th><th>Incident</th><th>Category</th><th>Severity</th><th>Status</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            ${footer()}
+        `;
+    }
+
+    (async () => {
+        try {
+            const user = await window.ImvulaAuth.me();
+            let html = "";
+            if (type === "executive") html = await buildExecutiveReport(user);
+            else if (type === "vulnerability") html = await buildVulnerabilityReport(user);
+            else if (type === "compliance") html = await buildComplianceReport(user);
+            else if (type === "incident") html = await buildIncidentReport(user);
+            else html = `<p style="color:#dc2626; padding:40px;">Unknown report type: ${esc(type)}</p>`;
+            document.getElementById("report").innerHTML = html;
+        } catch (err) {
+            document.getElementById("report").innerHTML = `<p style="color:#dc2626; padding:40px;">Error loading report: ${esc(err.message)}</p>`;
+        }
+    })();
+})();
+</script>
+</body>
+</html>
