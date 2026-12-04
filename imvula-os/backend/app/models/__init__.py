@@ -6,6 +6,7 @@ from app.models.incident import Incident
 from app.models.compliance import ComplianceControl
 from app.models.threat_intel import ThreatAdvisory
 from app.models.academy import TrainingModule, TrainingQuestion, TrainingProgress
+from app.models.relationship import AssetRelationship
 from app.models.automation import Task
 from app.models.guardian import Agent, AgentRun
 from app.models.quantum import Asset, Remediation, Risk
@@ -30,5 +31,6 @@ __all__ = [
     "TrainingModule",
     "TrainingQuestion",
     "TrainingProgress",
+    "AssetRelationship",
     "AuditEvent",
 ]

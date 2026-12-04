@@ -5,6 +5,7 @@ from app.api import (
     academy,
     ai,
     assessments,
+    digital_twin,
     auth,
     automation,
     compliance,
@@ -44,6 +45,7 @@ app.include_router(assessments.router)
 app.include_router(intelligence.router)
 app.include_router(intelligence_engine.router)
 app.include_router(academy.router)
+app.include_router(digital_twin.router)
 app.include_router(notifications.router)
 app.include_router(incidents.router)
 app.include_router(compliance.router)
