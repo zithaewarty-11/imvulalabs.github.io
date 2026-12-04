@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    academy,
     ai,
     assessments,
     auth,
@@ -42,6 +43,7 @@ app.include_router(ai.router)
 app.include_router(assessments.router)
 app.include_router(intelligence.router)
 app.include_router(intelligence_engine.router)
+app.include_router(academy.router)
 app.include_router(notifications.router)
 app.include_router(incidents.router)
 app.include_router(compliance.router)
